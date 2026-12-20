@@ -5,6 +5,8 @@ SCHEMA = 1
 TARGET_ASN = 8075
 CONTROL_PATH = "/maven2/junit/junit/4.13.2/junit-4.13.2.pom"
 MVN_GAV_LIMIT = 2
+RATE_CAPPED_PREFIXES = ("/maven2/org/robolectric/android-all-instrumented/",
+                        "/maven2/org/robolectric/nativeruntime-dist-compat/")
 USER_AGENT = "MavenCentral-GHA/1.0"
 
 
@@ -57,7 +59,8 @@ def run_redirect(manifest, probe, download, text, runner_ip, asn, expect=None, m
         for f in manifest["files"]:
             _redirect_file(checks, manifest, f, host, active, probe, download, text)
     if active and mvn_get:
-        for f in manifest["files"][:MVN_GAV_LIMIT]:
+        uncapped = [f for f in manifest["files"] if not f["path"].startswith(RATE_CAPPED_PREFIXES)]
+        for f in uncapped[:MVN_GAV_LIMIT]:
             ok, detail = mvn_get(f)
             _check(checks, "mvn", ok, f["filename"], detail=str(detail))
     return _result("redirect", manifest, runner_ip, asn, checks, expect=expect)
