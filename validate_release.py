@@ -13,6 +13,13 @@ def build_request(url: str, method: str = "GET"):
     return urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT})
 
 
+def mvn_detail(out: str) -> str:
+    keep = [ln for ln in (out or "").splitlines()
+            if "ERROR" in ln and ln.strip() != "[ERROR]"
+            and "-e switch" not in ln and "-X switch" not in ln and "For more information" not in ln]
+    return "\n".join(keep)[:600]
+
+
 def cymru_name(ip: str) -> str:
     return ".".join(reversed(ip.split("."))) + ".origin.asn.cymru.com"
 
@@ -173,7 +180,7 @@ def _real_io(manifest: dict) -> dict:
         gav = f"{f['namespace']}:{f['name']}:{f['version']}"
         r = sh("mvn", "-B", "-q", "-C", "org.apache.maven.plugins:maven-dependency-plugin:get",
                f"-Dartifact={gav}", "-Dtransitive=false")
-        return r.returncode == 0, (r.stdout + r.stderr)[-300:]
+        return r.returncode == 0, mvn_detail(r.stdout + r.stderr)
 
     return dict(probe=probe, download=download, text=text, mvn_get=mvn_get, runner_ip=runner_ip,
                 asn_of=asn_of, asset_count=asset_count)
