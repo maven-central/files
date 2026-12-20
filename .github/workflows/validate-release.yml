@@ -1,0 +1,53 @@
+name: validate-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      token:
+        description: Release token (manifest.json is the release asset of this tag)
+        required: true
+        type: string
+      mode:
+        description: direct (gate 1) or redirect (gate 2)
+        required: true
+        type: choice
+        options: [direct, redirect]
+      expect:
+        description: "'none' asserts 0 redirects everywhere (revert re-check)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TOKEN: ${{ inputs.token }}
+      MODE: ${{ inputs.mode }}
+      EXPECT: ${{ inputs.expect }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch manifest
+        run: gh release download "$TOKEN" --repo "$GITHUB_REPOSITORY" --pattern manifest.json
+      - name: Validate (records runner IP and ASN via Team Cymru DNS)
+        run: |
+          args=(--manifest manifest.json --mode "$MODE" --out result.json)
+          if [ "$EXPECT" = "none" ]; then args+=(--expect none); fi
+          python3 validate_release.py "${args[@]}"
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ matrix.runner }}
+          path: result.json
+          if-no-files-found: error
+      - name: Fail the job when any check failed
+        run: jq -e '.passed == true' result.json
