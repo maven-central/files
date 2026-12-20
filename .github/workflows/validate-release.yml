@@ -34,7 +34,7 @@ jobs:
       MODE: ${{ inputs.mode }}
       EXPECT: ${{ inputs.expect }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch manifest
         run: gh release download "$TOKEN" --repo "$GITHUB_REPOSITORY" --pattern manifest.json
       - name: Validate (records runner IP and ASN via Team Cymru DNS)
@@ -44,7 +44,7 @@ jobs:
           python3 validate_release.py "${args[@]}"
       - name: Upload result
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: result-${{ matrix.runner }}
           path: result.json
